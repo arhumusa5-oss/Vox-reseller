@@ -98,14 +98,24 @@ export default async function handler(req, res) {
 
   try {
     const { rawData, keys } = await fetchGist(env);
+    const rp = rawData._reseller_portal || { last_seen: 0, tag: resellerTag, stats: { created: 0, auto_deleted: 0, manual_deleted: 0 }, events: [] };
+    rp.stats = rp.stats || { created: 0, auto_deleted: 0, manual_deleted: 0 };
+    rp.events = Array.isArray(rp.events) ? rp.events : [];
+    const logRp = (action, detail) => {
+      rp.events.push({ ts: nowSec, action, detail });
+      if (rp.events.length > 40) rp.events = rp.events.slice(-40);
+    };
     const purged = purgeExpiredDemos(keys, nowSec);
+    if (purged > 0) {
+      rp.stats.auto_deleted = (rp.stats.auto_deleted || 0) + purged;
+      logRp("auto_expired", `${purged} demo key(s) auto-deleted after 5h`);
+    }
+    rp.last_seen = nowSec;
+    rp.tag = resellerTag;
+    rawData._reseller_portal = rp;
 
     if (req.method === "GET") {
-      rawData._reseller_portal = {
-        last_seen: nowSec,
-        tag: resellerTag,
-      };
-      if (purged > 0 || true) await saveGist(env, rawData, keys);
+      await saveGist(env, rawData, keys);
       const list = Object.entries(keys)
         .filter(([, v]) => isResellerKey(v, resellerTag))
         .map(([key, v]) => ({
@@ -172,6 +182,9 @@ export default async function handler(req, res) {
         },
       };
 
+      rp.stats.created = (rp.stats.created || 0) + 1;
+      logRp("demo_created", `Created ${username} (${newKey})`);
+      rawData._reseller_portal = rp;
       await saveGist(env, rawData, keys);
       return res.status(200).json({
         ok: true,
@@ -206,6 +219,8 @@ export default async function handler(req, res) {
       } else {
         return res.status(400).json({ ok: false, error: "Unknown action." });
       }
+      logRp(action, `${action} on ${targetKey}`);
+      rawData._reseller_portal = rp;
       await saveGist(env, rawData, keys);
       return res.status(200).json({ ok: true, key: targetKey, action, status: rec.status });
     }
@@ -217,6 +232,9 @@ export default async function handler(req, res) {
         return res.status(404).json({ ok: false, error: "Reseller key not found." });
       }
       delete keys[targetKey];
+      rp.stats.manual_deleted = (rp.stats.manual_deleted || 0) + 1;
+      logRp("deleted", `Deleted ${targetKey}`);
+      rawData._reseller_portal = rp;
       await saveGist(env, rawData, keys);
       return res.status(200).json({ ok: true, deleted: targetKey });
     }
