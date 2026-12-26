@@ -1,0 +1,228 @@
+/**
+ * Vercel Serverless API for Vox Studio Pro — Reseller Demo & Management Portal
+ * Shows ONLY reseller-tagged keys (never Direct or Admin keys).
+ *
+ * Required Vercel Environment Variables:
+ *   GIST_ID           : Cloud Gist ID containing vox_licenses.json
+ *   GITHUB_TOKEN      : GitHub token with gist read+write permission
+ *   RESELLER_PASSCODE : Passcode to unlock the portal
+ *   RESELLER_TAG      : Tag filter (default "Reseller"; matches all non-Direct keys if set to "Reseller" or "*")
+ *   FISH_POOL_KEYS    : Comma-separated pool of Fish Audio API keys
+ *   GROQ_POOL_KEYS    : Comma-separated pool of Groq API keys
+ */
+
+const DEMO_HOURS = 5;
+
+function pickRandom(list, count) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, Math.min(count, arr.length));
+}
+
+function makeVipKey() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `VIP-${seg()}-${seg()}-${seg()}`;
+}
+
+function isResellerKey(rec, targetTag) {
+  if (!rec || rec.role === "admin") return false;
+  const tag = String(rec.reseller_tag || "Direct").trim();
+  if (!tag || tag.toLowerCase() === "direct") return false;
+  const t = String(targetTag || "Reseller").trim().toLowerCase();
+  if (t === "*" || t === "reseller" || t === "all") return true;
+  return tag.toLowerCase() === t;
+}
+
+async function fetchGist(env) {
+  const res = await fetch(`https://api.github.com/gists/${env.GIST_ID}`, {
+    headers: {
+      Authorization: `token ${env.GITHUB_TOKEN}`,
+      "User-Agent": "vox-reseller-portal",
+      Accept: "application/vnd.github.v3+json",
+    },
+  });
+  if (!res.ok) throw new Error("Failed to read cloud store.");
+  const gist = await res.json();
+  const content = gist?.files?.["vox_licenses.json"]?.content || "{}";
+  const data = JSON.parse(content);
+  return { rawData: data, keys: data.keys || {} };
+}
+
+async function saveGist(env, rawData, keys) {
+  rawData.keys = keys;
+  const res = await fetch(`https://api.github.com/gists/${env.GIST_ID}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `token ${env.GITHUB_TOKEN}`,
+      "User-Agent": "vox-reseller-portal",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      files: {
+        "vox_licenses.json": { content: JSON.stringify(rawData, null, 2) },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error("Failed to save cloud store.");
+}
+
+function purgeExpiredDemos(keys, nowSec) {
+  let purged = 0;
+  for (const [k, rec] of Object.entries(keys)) {
+    if (rec && rec.is_demo && rec.expires_at && nowSec > Number(rec.expires_at)) {
+      delete keys[k];
+      purged++;
+    }
+  }
+  return purged;
+}
+
+function envPassOk(input, expected) {
+  if (!expected) return true;
+  return String(input || "") === String(expected);
+}
+
+export default async function handler(req, res) {
+  const passcode = req.headers["x-reseller-pass"] || req.body?.passcode || "";
+  if (!envPassOk(passcode, process.env.RESELLER_PASSCODE)) {
+    return res.status(401).json({ ok: false, error: "Invalid reseller passcode." });
+  }
+
+  const env = process.env;
+  const resellerTag = (env.RESELLER_TAG || "Reseller").trim();
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  try {
+    const { rawData, keys } = await fetchGist(env);
+    const purged = purgeExpiredDemos(keys, nowSec);
+
+    if (req.method === "GET") {
+      rawData._reseller_portal = {
+        last_seen: nowSec,
+        tag: resellerTag,
+      };
+      if (purged > 0 || true) await saveGist(env, rawData, keys);
+      const list = Object.entries(keys)
+        .filter(([, v]) => isResellerKey(v, resellerTag))
+        .map(([key, v]) => ({
+          key,
+          username: v.username || "Test",
+          is_demo: Boolean(v.is_demo),
+          reseller_tag: v.reseller_tag || resellerTag,
+          device_id: v.device_id || (Array.isArray(v.device_ids) && v.device_ids[0]) || "",
+          expires_at: Number(v.expires_at || 0),
+          left_sec: v.expires_at ? Math.max(0, Number(v.expires_at) - nowSec) : 0,
+          words: Number(v.analytics?.total_words || 0),
+          vos: Number(v.analytics?.total_voiceovers || 0),
+          srts: Number(v.analytics?.total_srts || 0),
+          clones: v.cloned_voices && typeof v.cloned_voices === "object" ? Object.keys(v.cloned_voices).length : Number(v.analytics?.active_clones || 0),
+          status: v.status || "active",
+        }))
+        .sort((a, b) => (b.is_demo - a.is_demo) || (b.expires_at - a.expires_at));
+
+      const demoCount = list.filter((d) => d.is_demo).length;
+      return res.status(200).json({ ok: true, resellerTag, nextName: `Test ${demoCount + 1}`, demos: list, purged });
+    }
+
+    if (req.method === "POST") {
+      const fishPool = String(env.FISH_POOL_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const groqPool = String(env.GROQ_POOL_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const pickedFish = pickRandom(fishPool, 3);
+      const pickedGroq = pickRandom(groqPool, 3);
+
+      const demoCount = Object.values(keys).filter((v) => v && v.is_demo && isResellerKey(v, resellerTag)).length;
+      const username = String(req.body?.username || "").trim() || `Test ${demoCount + 1}`;
+      let newKey = makeVipKey();
+      while (keys[newKey]) newKey = makeVipKey();
+
+      keys[newKey] = {
+        key: newKey,
+        username,
+        role: "user",
+        status: "active",
+        is_demo: true,
+        reseller_tag: resellerTag === "*" ? "Reseller" : resellerTag,
+        show_support: false,
+        max_devices: 1,
+        max_clones: 2,
+        expiry_days: 0,
+        expires_at: nowSec + DEMO_HOURS * 3600,
+        created_at: nowSec,
+        device_id: "",
+        device_ids: [],
+        assigned_api_keys: pickedFish,
+        assigned_api_key: pickedFish[0] || "",
+        groq_api_keys: pickedGroq,
+        groq_api_key: pickedGroq[0] || "",
+        analytics: {
+          total_voiceovers: 0,
+          single_voiceovers: 0,
+          bulk_voiceovers: 0,
+          edge_voiceovers: 0,
+          total_srts: 0,
+          total_errors: 0,
+          total_words: 0,
+          total_chars: 0,
+          daily: {},
+          events: [],
+        },
+      };
+
+      await saveGist(env, rawData, keys);
+      return res.status(200).json({
+        ok: true,
+        key: newKey,
+        username,
+        expires_at: keys[newKey].expires_at,
+        hours: DEMO_HOURS,
+        resellerTag,
+        fish_slots: pickedFish.length,
+        groq_slots: pickedGroq.length,
+      });
+    }
+
+    if (req.method === "PATCH") {
+      const targetKey = String(req.body?.key || "").trim().toUpperCase();
+      const action = String(req.body?.action || "").trim();
+      const rec = keys[targetKey];
+      if (!rec || !isResellerKey(rec, resellerTag)) {
+        return res.status(404).json({ ok: false, error: "Reseller key not found." });
+      }
+      if (action === "reset_hwid") {
+        rec.device_id = "";
+        rec.device_ids = [];
+      } else if (action === "clear_clones") {
+        rec.cloned_voices = {};
+        rec.analytics = rec.analytics || {};
+        rec.analytics.active_clones = 0;
+      } else if (action === "force_logout") {
+        rec.force_logout_at = nowSec;
+      } else if (action === "toggle_suspend") {
+        rec.status = rec.status === "suspended" ? "active" : "suspended";
+      } else {
+        return res.status(400).json({ ok: false, error: "Unknown action." });
+      }
+      await saveGist(env, rawData, keys);
+      return res.status(200).json({ ok: true, key: targetKey, action, status: rec.status });
+    }
+
+    if (req.method === "DELETE") {
+      const targetKey = String(req.body?.key || req.query?.key || "").trim().toUpperCase();
+      const rec = keys[targetKey];
+      if (!rec || !isResellerKey(rec, resellerTag)) {
+        return res.status(404).json({ ok: false, error: "Reseller key not found." });
+      }
+      delete keys[targetKey];
+      await saveGist(env, rawData, keys);
+      return res.status(200).json({ ok: true, deleted: targetKey });
+    }
+
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e.message || "Server error" });
+  }
+}

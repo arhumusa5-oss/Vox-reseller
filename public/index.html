@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vox Studio Pro — Reseller Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      background: #0d0d0f; color: #f4f4f5; min-height: 100vh; padding: 24px;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    .card {
+      background: #141417; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 20px; margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .muted { color: #a1a1aa; font-size: 12.5px; }
+    input {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      background: #0d0d0f; border: 1px solid rgba(255,255,255,0.12);
+      color: #fff; font-size: 14px; outline: none; margin-top: 8px;
+    }
+    button {
+      padding: 9px 14px; border-radius: 9px; border: none; cursor: pointer;
+      font-weight: 600; font-size: 12.5px; background: #ffffff; color: #0d0d0f;
+    }
+    button.sec { background: rgba(255,255,255,0.07); color: #fff; border: 1px solid rgba(255,255,255,0.12); }
+    button.danger { background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    button.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .pill {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); color: #d4d4d8; border: 1px solid rgba(255,255,255,0.1);
+    }
+    .pill.sus { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.1); }
+    .key-box {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 16px;
+      letter-spacing: 0.04em; background: #0d0d0f; border: 1px solid rgba(34,197,94,0.4);
+      padding: 12px 14px; border-radius: 10px; margin-top: 12px; display: flex;
+      justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .item {
+      padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .item:last-child { border-bottom: none; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginCard" class="card">
+      <h1>Reseller Portal</h1>
+      <div class="muted">Enter your reseller passcode to manage reseller keys &amp; generate 5-hour trials.</div>
+      <input type="password" id="passInput" placeholder="Passcode" autocomplete="new-password" />
+      <div class="row">
+        <button id="unlockBtn">Unlock Portal</button>
+        <span id="loginErr" class="muted" style="color:#f87171;"></span>
+      </div>
+    </div>
+
+    <div id="appArea" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h1>Generate Demo Key</h1>
+            <div class="muted" id="tagLabel">Reseller Trial Generator</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="pill">5 Hours</span>
+            <span class="pill">1 Device</span>
+            <span class="pill">2 Clones</span>
+            <span class="pill">WA OFF</span>
+          </div>
+        </div>
+        <input type="text" id="demoName" placeholder="Test 1" autocomplete="off" />
+        <div class="row">
+          <button id="genBtn">Generate 5H Demo Key</button>
+          <button id="refreshBtn" class="sec">Refresh List</button>
+          <span id="statusMsg" class="muted"></span>
+        </div>
+        <div id="resultBox" class="key-box hidden">
+          <span id="resultKey"></span>
+          <button class="sec" id="copyBtn">Copy Key</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13.5px;">Reseller Keys</strong>
+          <span class="muted" id="countLabel">0 keys</span>
+        </div>
+        <div id="demoList" class="muted">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let PASS = sessionStorage.getItem("vox_reseller_pass") || "";
+    const $ = (s) => document.querySelector(s);
+
+    function fmtLeft(sec, isDemo) {
+      if (!sec) return isDemo ? "Expired" : "Lifetime";
+      if (sec <= 0) return "Expired";
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return d > 0 ? `${d}d ${h}h left` : `${h}h ${m}m left`;
+    }
+
+    async function doAction(key, action, confirmText) {
+      if (confirmText && !confirm(confirmText)) return;
+      const method = action === "delete" ? "DELETE" : "PATCH";
+      const res = await fetch("/api/demo", {
+        method,
+        headers: { "Content-Type": "application/json", "x-reseller-pass": PASS },
+        body: JSON.stringify({ key, action }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) return alert(data.error || "Action failed");
+      await loadDemos();
+    }
+
+    async function loadDemos() {
+      const res = await fetch("/api/demo", { headers: { "x-reseller-pass": PASS } });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        $("#loginErr").textContent = data.error || "Invalid passcode";
+        return false;
+      }
+      $("#loginCard").classList.add("hidden");
+      $("#appArea").classList.remove("hidden");
+      $("#tagLabel").textContent = `Showing reseller-tagged keys only · Demos auto-delete after 5 hours`;
+      $("#demoName").value = data.nextName || "Test 1";
+      $("#countLabel").textContent = `${data.demos.length} key${data.demos.length === 1 ? "" : "s"}`;
+      $("#demoList").innerHTML = data.demos.length
+        ? data.demos.map((d) => `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div style="font-weight:600; color:#fff;">
+                  ${d.username}
+                  <span class="muted" style="font-family:monospace;">(${d.key})</span>
+                  ${d.is_demo ? '<span class="pill">Demo</span>' : `<span class="pill">${d.reseller_tag}</span>`}
+                  ${d.status === "suspended" ? '<span class="pill sus">Suspended</span>' : ""}
+                </div>
+                <div class="muted">${d.vos} VOs · ${d.srts} SRTs · ${d.clones} clones · ${d.words.toLocaleString()} words · ${d.device_id ? `HWID: <span style="font-family:monospace;">${d.device_id.slice(0, 12)}</span>` : "Unbound"}</div>
+              </div>
+              <span class="pill">${fmtLeft(d.left_sec, d.is_demo)}</span>
+            </div>
+            <div class="actions">
+              <button class="sec sm" onclick="doAction('${d.key}','reset_hwid','Reset device for ${d.key}?')">Reset HWID</button>
+              <button class="sec sm" onclick="doAction('${d.key}','clear_clones','Delete all cloned voices for ${d.key}?')">Clear Clones</button>
+              <button class="sec sm" onclick="doAction('${d.key}','force_logout','Force logout ${d.key}?')">Force Logout</button>
+              <button class="sec sm" onclick="doAction('${d.key}','toggle_suspend','Toggle suspend for ${d.key}?')">${d.status === "suspended" ? "Activate" : "Suspend"}</button>
+              <button class="danger sm" onclick="doAction('${d.key}','delete','Permanently delete ${d.key}?')">Delete</button>
+            </div>
+          </div>`).join("")
+        : `<div class="muted">No reseller keys found.</div>`;
+      return true;
+    }
+
+    $("#unlockBtn").onclick = async () => {
+      PASS = $("#passInput").value.trim();
+      if (await loadDemos()) sessionStorage.setItem("vox_reseller_pass", PASS);
+    };
+
+    $("#refreshBtn").onclick = loadDemos;
+
+    $("#genBtn").onclick = async () => {
+      $("#genBtn").disabled = true;
+      $("#statusMsg").textContent = "Generating from pool...";
+      try {
+        const res = await fetch("/api/demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-reseller-pass": PASS },
+          body: JSON.stringify({ username: $("#demoName").value.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Failed");
+        $("#resultKey").textContent = data.key;
+        $("#resultBox").classList.remove("hidden");
+        $("#statusMsg").textContent = `Ready (${data.fish_slots} voice + ${data.groq_slots} SRT slots)`;
+        await loadDemos();
+      } catch (e) {
+        $("#statusMsg").textContent = e.message;
+      } finally {
+        $("#genBtn").disabled = false;
+      }
+    };
+
+    $("#copyBtn").onclick = () => {
+      navigator.clipboard?.writeText($("#resultKey").textContent);
+      $("#copyBtn").textContent = "Copied!";
+      setTimeout(() => ($("#copyBtn").textContent = "Copy Key"), 1200);
+    };
+
+    if (PASS) loadDemos();
+
+    // Disable right-click & common DevTools shortcuts
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && ["I", "i", "J", "j", "C", "c"].includes(e.key)) ||
+        (e.ctrlKey && ["U", "u"].includes(e.key))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  </script>
+</body>
+</html>
