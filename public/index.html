@@ -342,6 +342,39 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    /* Custom Confirm Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      transform: scale(0.96);
+      transition: transform 0.16s ease;
+    }
+    .modal-backdrop.open .modal-card { transform: scale(1); }
+    .modal-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 8px; }
+    .modal-msg { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 20px; word-break: break-word; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
     @media (max-width: 720px) {
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .gen-row { grid-template-columns: 1fr; }
@@ -456,6 +489,17 @@
 
   <div id="toast" class="toast"></div>
 
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div id="confirmTitle" class="modal-title">Confirm Action</div>
+      <div id="confirmMsg" class="modal-msg"></div>
+      <div class="modal-actions">
+        <button id="confirmCancel" class="sec sm" type="button">Cancel</button>
+        <button id="confirmOk" class="sm" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let PASS = sessionStorage.getItem("vox_reseller_pass") || "";
     let ALL_DEMOS = [];
@@ -547,8 +591,50 @@
       $("#stWords").textContent = totalWords.toLocaleString();
     }
 
+    function showConfirm(message, title = "Confirm Action", btnClass = "") {
+      return new Promise((resolve) => {
+        const modal = $("#confirmModal");
+        const okBtn = $("#confirmOk");
+        const cancelBtn = $("#confirmCancel");
+        $("#confirmTitle").textContent = title;
+        $("#confirmMsg").textContent = message;
+        okBtn.className = btnClass ? `${btnClass} sm` : "sm";
+        okBtn.textContent = btnClass === "danger" ? "Delete" : "Confirm";
+
+        const cleanup = (val) => {
+          modal.classList.remove("open");
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          modal.onclick = null;
+          document.removeEventListener("keydown", onKey);
+          resolve(val);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") cleanup(false);
+          else if (e.key === "Enter") { e.preventDefault(); cleanup(true); }
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+        modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+        document.addEventListener("keydown", onKey);
+        modal.classList.add("open");
+        okBtn.focus();
+      });
+    }
+
     async function doAction(key, action, confirmText) {
-      if (confirmText && !confirm(confirmText)) return;
+      if (confirmText) {
+        const titles = {
+          reset_hwid: "Reset Hardware ID",
+          clear_clones: "Clear Voice Clones",
+          force_logout: "Force Logout",
+          toggle_suspend: "Update Key Status",
+          delete: "Delete License Key",
+        };
+        const btnCls = action === "delete" ? "danger" : action === "toggle_suspend" ? "warn" : "";
+        const ok = await showConfirm(confirmText, titles[action] || "Confirm Action", btnCls);
+        if (!ok) return;
+      }
       const method = action === "delete" ? "DELETE" : "PATCH";
       try {
         const res = await fetch("/api/demo", {
