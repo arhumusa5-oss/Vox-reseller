@@ -173,8 +173,15 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST") {
-      const fishPool = String(env.FISH_POOL_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
-      const groqPool = String(env.GROQ_POOL_KEYS || "").split(",").map((s) => s.trim()).filter(Boolean);
+      const parsePool = (raw, prefix, minLen) => {
+        const seen = new Set();
+        return String(raw || "")
+          .split(/[\s,;\r\n]+/)
+          .map((s) => s.replace(/^["'`]+|["'`]+$/g, "").trim())
+          .filter((s) => s.startsWith(prefix) && s.length >= minLen && !seen.has(s) && seen.add(s));
+      };
+      const fishPool = parsePool(env.FISH_POOL_KEYS, "sk-fish-", 16);
+      const groqPool = parsePool(env.GROQ_POOL_KEYS, "gsk_", 20);
       const pickedFish = pickRandom(fishPool, 3);
       const pickedGroq = pickRandom(groqPool, 3);
 
