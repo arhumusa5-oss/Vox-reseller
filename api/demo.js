@@ -86,14 +86,34 @@ function envPassOk(input, expected) {
   return String(input || "") === String(expected);
 }
 
+function resolveReseller(inputPass, env) {
+  const pass = String(inputPass || "").trim();
+  // 1) Multi-reseller map: RESELLER_ACCOUNTS='{"pass1":"Rehmat Tools By Saqib","pass2":"Ali Tools"}'
+  if (env.RESELLER_ACCOUNTS) {
+    try {
+      const map = JSON.parse(env.RESELLER_ACCOUNTS);
+      if (map && typeof map === "object" && Object.prototype.hasOwnProperty.call(map, pass)) {
+        return String(map[pass] || "Reseller").trim();
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+  // 2) Fallback single-reseller mode (backward-compatible)
+  if (!env.RESELLER_PASSCODE || pass === String(env.RESELLER_PASSCODE)) {
+    return String(env.RESELLER_TAG || "Reseller").trim();
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
+  const env = process.env;
   const passcode = req.headers["x-reseller-pass"] || req.body?.passcode || "";
-  if (!envPassOk(passcode, process.env.RESELLER_PASSCODE)) {
+  const resellerTag = resolveReseller(passcode, env);
+  if (!resellerTag) {
     return res.status(401).json({ ok: false, error: "Invalid reseller passcode." });
   }
-
-  const env = process.env;
-  const resellerTag = (env.RESELLER_TAG || "Reseller").trim();
   const nowSec = Math.floor(Date.now() / 1000);
 
   try {
@@ -102,7 +122,7 @@ export default async function handler(req, res) {
     rp.stats = rp.stats || { created: 0, auto_deleted: 0, manual_deleted: 0 };
     rp.events = Array.isArray(rp.events) ? rp.events : [];
     const logRp = (action, detail) => {
-      rp.events.push({ ts: nowSec, action, detail });
+      rp.events.push({ ts: nowSec, action, tag: resellerTag, detail: `[${resellerTag}] ${detail}` });
       if (rp.events.length > 40) rp.events = rp.events.slice(-40);
     };
     const purged = purgeExpiredDemos(keys, nowSec);
