@@ -4,104 +4,470 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vox Studio Pro — Reseller Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --green-bd: rgba(34, 197, 94, 0.32);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --red-bd: rgba(239, 68, 68, 0.32);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --amber-bd: rgba(251, 191, 36, 0.3);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
-      background: #0d0d0f; color: #f4f4f5; min-height: 100vh; padding: 24px;
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -120px, rgba(255,255,255,0.06), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 880px; margin: 0 auto; }
-    .card {
-      background: #141417; border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px; padding: 20px; margin-bottom: 16px;
-    }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .muted { color: #a1a1aa; font-size: 12.5px; }
-    input {
-      width: 100%; padding: 11px 13px; border-radius: 10px;
-      background: #0d0d0f; border: 1px solid rgba(255,255,255,0.12);
-      color: #fff; font-size: 14px; outline: none; margin-top: 8px;
-    }
-    button {
-      padding: 9px 14px; border-radius: 9px; border: none; cursor: pointer;
-      font-weight: 600; font-size: 12.5px; background: #ffffff; color: #0d0d0f;
-    }
-    button.sec { background: rgba(255,255,255,0.07); color: #fff; border: 1px solid rgba(255,255,255,0.12); }
-    button.danger { background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-    button.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-    .pill {
-      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.06); color: #d4d4d8; border: 1px solid rgba(255,255,255,0.1);
-    }
-    .pill.sus { color: #fca5a5; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.1); }
-    .key-box {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 16px;
-      letter-spacing: 0.04em; background: #0d0d0f; border: 1px solid rgba(34,197,94,0.4);
-      padding: 12px 14px; border-radius: 10px; margin-top: 12px; display: flex;
-      justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .item {
-      padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .item:last-child { border-bottom: none; }
-    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
     .hidden { display: none !important; }
+    .mono { font-family: var(--mono); }
+
+    /* Login */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #fff;
+      color: #09090b;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 13px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reseller-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: #86efac;
+      border: 1px solid var(--green-bd);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* Main Layout */
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 22px 56px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 3px; font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
+    .muted { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+    .stat-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+    /* Inputs & Buttons */
+    input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input::placeholder { color: var(--dim); }
+    input:focus { border-color: rgba(255,255,255,0.4); box-shadow: 0 0 0 3px rgba(255,255,255,0.06); }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 12.5px;
+      background: #ffffff;
+      color: #09090b;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-0.5px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.sec { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--border-strong); }
+    button.sec:hover:not(:disabled) { background: rgba(255,255,255,0.09); opacity: 1; }
+    button.warn { background: var(--amber-bg); color: #fde68a; border-color: var(--amber-bd); }
+    button.danger { background: var(--red-bg); color: #fca5a5; border-color: var(--red-bd); }
+    button.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+    button.full { width: 100%; padding: 11px 16px; font-size: 13.5px; }
+
+    /* Generator */
+    .gen-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .spec-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      color: #d4d4d8;
+      border: 1px solid var(--border);
+    }
+    .pill.green { color: #86efac; border-color: var(--green-bd); background: var(--green-bg); }
+    .pill.amber { color: #fde68a; border-color: var(--amber-bd); background: var(--amber-bg); }
+    .pill.sus { color: #fca5a5; border-color: var(--red-bd); background: var(--red-bg); }
+
+    .key-box {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: var(--bg);
+      border: 1px solid var(--green-bd);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Tabs & Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 11px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tab:hover { color: var(--text); transform: none; }
+    .tab.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .search-box { width: 240px; max-width: 100%; }
+
+    /* Key List Items */
+    .item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.14s ease;
+    }
+    .item:hover { border-color: var(--border-strong); }
+    .item:last-child { margin-bottom: 0; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .item-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; font-weight: 650; }
+    .item-key {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #d4d4d8;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .item-key:hover { border-color: var(--border-strong); color: #fff; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .meta span b { color: #e4e4e7; font-weight: 600; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #1c1c21;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gen-row { grid-template-columns: 1fr; }
+      .search-box { width: 100%; }
+      .wrap { padding: 16px 14px 48px; }
+      .topbar-inner { padding: 12px 14px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div id="loginCard" class="card">
-      <h1>Reseller Portal</h1>
-      <div class="muted">Enter your reseller passcode to manage reseller keys &amp; generate 5-hour trials.</div>
-      <input type="text" id="passInput" placeholder="Passcode" autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
-      <div class="row">
-        <button id="unlockBtn">Unlock Portal</button>
-        <span id="loginErr" class="muted" style="color:#f87171;"></span>
+  <!-- LOGIN VIEW -->
+  <div id="loginCard" class="login-shell">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-mark">V</div>
+        <div>
+          <div class="brand-title">Vox Studio Pro</div>
+          <div class="brand-sub">Reseller Control Portal</div>
+        </div>
       </div>
+      <h1>Sign in</h1>
+      <div class="muted" style="margin-bottom: 18px;">
+        Enter your reseller passcode to generate 5-hour trials and manage your assigned keys.
+      </div>
+      <label class="muted" for="passInput" style="display:block; margin-bottom:6px; font-weight:500;">Reseller Passcode</label>
+      <input type="text" id="passInput" placeholder="Enter your code..." autocomplete="off" spellcheck="false" style="-webkit-text-security: disc;" />
+      <div id="loginErr" class="muted" style="color: var(--red); margin-top: 8px; min-height: 18px;"></div>
+      <button id="unlockBtn" class="full" style="margin-top: 8px;">Unlock Portal</button>
     </div>
+  </div>
 
-    <div id="appArea" class="hidden">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+  <!-- DASHBOARD VIEW -->
+  <div id="appArea" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand-mark">V</div>
           <div>
-            <h1>Generate Demo Key</h1>
-            <div class="muted" id="tagLabel">Reseller Trial Generator</div>
+            <div class="brand-title">Vox Studio Pro</div>
+            <div class="brand-sub">Reseller Portal</div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <span class="pill">5 Hours</span>
+          <span class="reseller-badge"><span class="dot"></span><span id="resellerBadgeText">Reseller</span></span>
+        </div>
+        <div class="topbar-right">
+          <button id="refreshBtn" class="sec sm">Refresh</button>
+          <button id="signOutBtn" class="danger sm">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- Stats -->
+      <section class="stats">
+        <div class="stat">
+          <div class="stat-label">Total Keys</div>
+          <div class="stat-val" id="stTotal">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Active Demos (5H)</div>
+          <div class="stat-val" id="stDemos">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Bound Devices</div>
+          <div class="stat-val" id="stBound">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Total Words</div>
+          <div class="stat-val" id="stWords">0</div>
+        </div>
+      </section>
+
+      <!-- Generate Card -->
+      <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2>Generate 5-Hour Demo Key</h2>
+            <div class="muted" id="tagLabel">Auto-assigns 3 voice + 3 SRT keys from pool · Auto-deletes after 5 hours</div>
+          </div>
+          <div class="spec-pills">
+            <span class="pill green">5 Hours</span>
             <span class="pill">1 Device</span>
             <span class="pill">2 Clones</span>
             <span class="pill">WA OFF</span>
           </div>
         </div>
-        <input type="text" id="demoName" placeholder="Test 1" autocomplete="off" />
-        <div class="row">
-          <button id="genBtn">Generate 5H Demo Key</button>
-          <button id="refreshBtn" class="sec">Refresh List</button>
-          <span id="statusMsg" class="muted"></span>
+        <div class="gen-row">
+          <input type="text" id="demoName" placeholder="Test 1" autocomplete="off" />
+          <button id="genBtn">Generate Demo Key</button>
         </div>
+        <div id="statusMsg" class="muted" style="margin-top: 8px; min-height: 16px;"></div>
         <div id="resultBox" class="key-box hidden">
           <span id="resultKey"></span>
-          <button class="sec" id="copyBtn">Copy Key</button>
+          <button class="sec sm" id="copyBtn">Copy Key</button>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:13.5px;">Reseller Keys</strong>
-          <span class="muted" id="countLabel">0 keys</span>
+      <!-- Keys Card -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="tabs" id="tabsBar">
+            <button class="tab active" data-tab="all">All Keys</button>
+            <button class="tab" data-tab="demo">Demos (5H)</button>
+            <button class="tab" data-tab="paid">Full / Paid</button>
+            <button class="tab" data-tab="suspended">Suspended</button>
+          </div>
+          <input class="search-box" type="text" id="searchInput" placeholder="Search name, key or HWID..." autocomplete="off" />
         </div>
-        <div id="demoList" class="muted">Loading...</div>
-      </div>
-    </div>
+        <div id="demoList"></div>
+      </section>
+    </main>
   </div>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     let PASS = sessionStorage.getItem("vox_reseller_pass") || "";
+    let ALL_DEMOS = [];
+    let ACTIVE_TAB = "all";
     const $ = (s) => document.querySelector(s);
+
+    function showToast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._tid);
+      showToast._tid = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function copyText(txt, label) {
+      navigator.clipboard?.writeText(txt).then(() => showToast(label || "Copied to clipboard"));
+    }
 
     function fmtLeft(sec, isDemo) {
       if (!sec) return isDemo ? "Expired" : "Lifetime";
@@ -112,64 +478,151 @@
       return d > 0 ? `${d}d ${h}h left` : `${h}h ${m}m left`;
     }
 
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function renderList() {
+      const q = ($("#searchInput").value || "").trim().toLowerCase();
+      const filtered = ALL_DEMOS.filter((d) => {
+        if (ACTIVE_TAB === "demo" && !d.is_demo) return false;
+        if (ACTIVE_TAB === "paid" && d.is_demo) return false;
+        if (ACTIVE_TAB === "suspended" && d.status !== "suspended") return false;
+        if (q) {
+          const hay = `${d.username} ${d.key} ${d.device_id || ""} ${d.reseller_tag || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("#demoList").innerHTML = filtered.length
+        ? filtered.map((d) => {
+            const safeKey = escapeHtml(d.key);
+            const safeName = escapeHtml(d.username);
+            const safeTag = escapeHtml(d.reseller_tag || "Reseller");
+            const safeHwid = d.device_id ? escapeHtml(d.device_id.slice(0, 14)) : "";
+            return `
+              <div class="item">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">
+                      <span>${safeName}</span>
+                      <span class="item-key" onclick="copyText('${safeKey}', 'Key copied: ${safeKey}')" title="Click to copy">${safeKey}</span>
+                      ${d.is_demo ? '<span class="pill amber">Demo 5H</span>' : `<span class="pill">${safeTag}</span>`}
+                      ${d.status === "suspended" ? '<span class="pill sus">Suspended</span>' : '<span class="pill green">Active</span>'}
+                    </div>
+                    <div class="meta">
+                      <span><b>${d.vos}</b> VOs</span>
+                      <span><b>${d.srts}</b> SRTs</span>
+                      <span><b>${d.clones}</b> clones</span>
+                      <span><b>${d.words.toLocaleString()}</b> words</span>
+                      <span>${safeHwid ? `HWID: <b class="mono">${safeHwid}</b>` : "<b>Unbound</b>"}</span>
+                    </div>
+                  </div>
+                  <span class="pill">${fmtLeft(d.left_sec, d.is_demo)}</span>
+                </div>
+                <div class="actions">
+                  <button class="sec sm" onclick="copyText('${safeKey}', 'Key copied')">Copy Key</button>
+                  <button class="sec sm" onclick="doAction('${safeKey}','reset_hwid','Reset device for ${safeKey}?')">Reset HWID</button>
+                  <button class="sec sm" onclick="doAction('${safeKey}','clear_clones','Delete all cloned voices for ${safeKey}?')">Clear Clones</button>
+                  <button class="sec sm" onclick="doAction('${safeKey}','force_logout','Force logout ${safeKey}?')">Force Logout</button>
+                  <button class="${d.status === "suspended" ? "sec" : "warn"} sm" onclick="doAction('${safeKey}','toggle_suspend','${d.status === "suspended" ? "Activate" : "Suspend"} ${safeKey}?')">${d.status === "suspended" ? "Activate" : "Suspend"}</button>
+                  <button class="danger sm" onclick="doAction('${safeKey}','delete','Permanently delete ${safeKey}?')">Delete</button>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty">No keys match this view.</div>`;
+    }
+
+    function updateStats() {
+      $("#stTotal").textContent = ALL_DEMOS.length.toLocaleString();
+      $("#stDemos").textContent = ALL_DEMOS.filter((d) => d.is_demo && d.status !== "suspended").length.toLocaleString();
+      $("#stBound").textContent = ALL_DEMOS.filter((d) => Boolean(d.device_id)).length.toLocaleString();
+      const totalWords = ALL_DEMOS.reduce((acc, d) => acc + Number(d.words || 0), 0);
+      $("#stWords").textContent = totalWords.toLocaleString();
+    }
+
     async function doAction(key, action, confirmText) {
       if (confirmText && !confirm(confirmText)) return;
       const method = action === "delete" ? "DELETE" : "PATCH";
-      const res = await fetch("/api/demo", {
-        method,
-        headers: { "Content-Type": "application/json", "x-reseller-pass": PASS },
-        body: JSON.stringify({ key, action }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) return alert(data.error || "Action failed");
-      await loadDemos();
-    }
-
-    async function loadDemos() {
-      const res = await fetch("/api/demo", { headers: { "x-reseller-pass": PASS } });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        $("#loginErr").textContent = data.error || "Invalid passcode";
-        return false;
+      try {
+        const res = await fetch("/api/demo", {
+          method,
+          headers: { "Content-Type": "application/json", "x-reseller-pass": PASS },
+          body: JSON.stringify({ key, action }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) return showToast(data.error || "Action failed");
+        showToast("Updated successfully");
+        await loadDemos(true);
+      } catch (e) {
+        showToast("Network error");
       }
-      $("#loginCard").classList.add("hidden");
-      $("#appArea").classList.remove("hidden");
-      $("#tagLabel").textContent = `Showing reseller-tagged keys only · Demos auto-delete after 5 hours`;
-      $("#demoName").value = data.nextName || "Test 1";
-      $("#countLabel").textContent = `${data.demos.length} key${data.demos.length === 1 ? "" : "s"}`;
-      $("#demoList").innerHTML = data.demos.length
-        ? data.demos.map((d) => `
-          <div class="item">
-            <div class="item-top">
-              <div>
-                <div style="font-weight:600; color:#fff;">
-                  ${d.username}
-                  <span class="muted" style="font-family:monospace;">(${d.key})</span>
-                  ${d.is_demo ? '<span class="pill">Demo</span>' : `<span class="pill">${d.reseller_tag}</span>`}
-                  ${d.status === "suspended" ? '<span class="pill sus">Suspended</span>' : ""}
-                </div>
-                <div class="muted">${d.vos} VOs · ${d.srts} SRTs · ${d.clones} clones · ${d.words.toLocaleString()} words · ${d.device_id ? `HWID: <span style="font-family:monospace;">${d.device_id.slice(0, 12)}</span>` : "Unbound"}</div>
-              </div>
-              <span class="pill">${fmtLeft(d.left_sec, d.is_demo)}</span>
-            </div>
-            <div class="actions">
-              <button class="sec sm" onclick="doAction('${d.key}','reset_hwid','Reset device for ${d.key}?')">Reset HWID</button>
-              <button class="sec sm" onclick="doAction('${d.key}','clear_clones','Delete all cloned voices for ${d.key}?')">Clear Clones</button>
-              <button class="sec sm" onclick="doAction('${d.key}','force_logout','Force logout ${d.key}?')">Force Logout</button>
-              <button class="sec sm" onclick="doAction('${d.key}','toggle_suspend','Toggle suspend for ${d.key}?')">${d.status === "suspended" ? "Activate" : "Suspend"}</button>
-              <button class="danger sm" onclick="doAction('${d.key}','delete','Permanently delete ${d.key}?')">Delete</button>
-            </div>
-          </div>`).join("")
-        : `<div class="muted">No reseller keys found.</div>`;
-      return true;
     }
 
-    $("#unlockBtn").onclick = async () => {
+    async function loadDemos(silent = false) {
+      if (!silent) $("#refreshBtn").disabled = true;
+      try {
+        const res = await fetch("/api/demo", { headers: { "x-reseller-pass": PASS } });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          $("#loginErr").textContent = data.error || "Invalid passcode";
+          return false;
+        }
+        $("#loginCard").classList.add("hidden");
+        $("#appArea").classList.remove("hidden");
+        $("#resellerBadgeText").textContent = data.resellerTag || "Reseller";
+        $("#demoName").value = data.nextName || "Test 1";
+        ALL_DEMOS = Array.isArray(data.demos) ? data.demos : [];
+        updateStats();
+        renderList();
+        return true;
+      } finally {
+        $("#refreshBtn").disabled = false;
+      }
+    }
+
+    async function handleUnlock() {
       PASS = $("#passInput").value.trim();
-      if (await loadDemos()) sessionStorage.setItem("vox_reseller_pass", PASS);
+      if (!PASS) { $("#loginErr").textContent = "Please enter your passcode."; return; }
+      $("#unlockBtn").disabled = true;
+      $("#loginErr").textContent = "";
+      try {
+        if (await loadDemos(true)) {
+          sessionStorage.setItem("vox_reseller_pass", PASS);
+          showToast("Signed in");
+        }
+      } finally {
+        $("#unlockBtn").disabled = false;
+      }
+    }
+
+    $("#unlockBtn").onclick = handleUnlock;
+    $("#passInput").addEventListener("keydown", (e) => { if (e.key === "Enter") handleUnlock(); });
+    $("#refreshBtn").onclick = async () => { await loadDemos(); showToast("List refreshed"); };
+
+    $("#signOutBtn").onclick = () => {
+      sessionStorage.removeItem("vox_reseller_pass");
+      PASS = "";
+      ALL_DEMOS = [];
+      $("#passInput").value = "";
+      $("#loginErr").textContent = "";
+      $("#resultBox").classList.add("hidden");
+      $("#appArea").classList.add("hidden");
+      $("#loginCard").classList.remove("hidden");
+      showToast("Signed out");
     };
 
-    $("#refreshBtn").onclick = loadDemos;
+    $("#tabsBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ACTIVE_TAB = btn.dataset.tab;
+      renderList();
+    });
+
+    $("#searchInput").addEventListener("input", renderList);
 
     $("#genBtn").onclick = async () => {
       $("#genBtn").disabled = true;
@@ -184,22 +637,20 @@
         if (!res.ok || !data.ok) throw new Error(data.error || "Failed");
         $("#resultKey").textContent = data.key;
         $("#resultBox").classList.remove("hidden");
-        $("#statusMsg").textContent = `Ready (${data.fish_slots} voice + ${data.groq_slots} SRT slots)`;
-        await loadDemos();
+        $("#statusMsg").textContent = `Ready · ${data.fish_slots} voice + ${data.groq_slots} SRT slots assigned`;
+        showToast("Demo key generated");
+        await loadDemos(true);
       } catch (e) {
         $("#statusMsg").textContent = e.message;
+        showToast(e.message || "Generation failed");
       } finally {
         $("#genBtn").disabled = false;
       }
     };
 
-    $("#copyBtn").onclick = () => {
-      navigator.clipboard?.writeText($("#resultKey").textContent);
-      $("#copyBtn").textContent = "Copied!";
-      setTimeout(() => ($("#copyBtn").textContent = "Copy Key"), 1200);
-    };
+    $("#copyBtn").onclick = () => copyText($("#resultKey").textContent, "Demo key copied");
 
-    if (PASS) loadDemos();
+    if (PASS) loadDemos(true);
 
     // Disable right-click & common DevTools shortcuts
     document.addEventListener("contextmenu", (e) => e.preventDefault());
