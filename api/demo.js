@@ -32,9 +32,11 @@ function isResellerKey(rec, targetTag) {
   if (!rec || rec.role === "admin") return false;
   const tag = String(rec.reseller_tag || "Direct").trim();
   if (!tag || tag.toLowerCase() === "direct") return false;
+  const tl = tag.toLowerCase();
   const t = String(targetTag || "Reseller").trim().toLowerCase();
   if (t === "*" || t === "reseller" || t === "all") return true;
-  return tag.toLowerCase() === t;
+  if (t === "rehmat tools by saqib" && tl === "reseller") return true;
+  return tl === t;
 }
 
 async function fetchGist(env) {
