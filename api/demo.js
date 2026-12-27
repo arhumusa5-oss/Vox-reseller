@@ -88,20 +88,32 @@ function envPassOk(input, expected) {
 
 function resolveReseller(inputPass, env) {
   const pass = String(inputPass || "").trim();
-  // 1) Multi-reseller map: RESELLER_ACCOUNTS='{"pass1":"Rehmat Tools By Saqib","pass2":"Ali Tools"}'
+  if (!pass) return null;
+  // 1) Multi-reseller map (JSON OR simple "code:Name,code2:Name2")
   if (env.RESELLER_ACCOUNTS) {
+    const raw = String(env.RESELLER_ACCOUNTS).trim();
     try {
-      const map = JSON.parse(env.RESELLER_ACCOUNTS);
-      if (map && typeof map === "object" && Object.prototype.hasOwnProperty.call(map, pass)) {
-        return String(map[pass] || "Reseller").trim();
+      const cleaned = raw.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+      const map = JSON.parse(cleaned);
+      if (map && typeof map === "object") {
+        for (const [k, v] of Object.entries(map)) {
+          if (String(k).trim() === pass) return String(v || "Reseller").trim();
+        }
       }
-      return null;
     } catch (e) {
-      return null;
+      // Fallback parser for "code1:Name 1,code2:Name 2"
+      for (const pair of raw.split(",")) {
+        const idx = pair.indexOf(":");
+        if (idx > 0) {
+          const k = pair.slice(0, idx).replace(/["'{}\s]/g, "").trim();
+          const v = pair.slice(idx + 1).replace(/["'{}]/g, "").trim();
+          if (k === pass && v) return v;
+        }
+      }
     }
   }
   // 2) Fallback single-reseller mode (backward-compatible)
-  if (!env.RESELLER_PASSCODE || pass === String(env.RESELLER_PASSCODE)) {
+  if (!env.RESELLER_PASSCODE || pass === String(env.RESELLER_PASSCODE).trim()) {
     return String(env.RESELLER_TAG || "Reseller").trim();
   }
   return null;
