@@ -12,6 +12,19 @@
  */
 
 const DEMO_HOURS = 5;
+const SECRET_SALT = "VoxStudioProSecretSalt2026_ArhumVIP";
+
+function encryptSecret(plainText) {
+  const clean = String(plainText || "").trim();
+  if (!clean) return "";
+  const saltBytes = Buffer.from(SECRET_SALT, "utf8");
+  const plainBytes = Buffer.from(clean, "utf8");
+  const xored = Buffer.alloc(plainBytes.length);
+  for (let i = 0; i < plainBytes.length; i++) {
+    xored[i] = plainBytes[i] ^ saltBytes[i % saltBytes.length];
+  }
+  return xored.toString("base64");
+}
 
 function pickRandom(list, count) {
   const arr = [...list];
@@ -205,10 +218,10 @@ export default async function handler(req, res) {
         created_at: nowSec,
         device_id: "",
         device_ids: [],
-        assigned_api_keys: pickedFish,
-        assigned_api_key: pickedFish[0] || "",
-        groq_api_keys: pickedGroq,
-        groq_api_key: pickedGroq[0] || "",
+        assigned_api_keys_enc: pickedFish.map(encryptSecret).filter(Boolean),
+        assigned_api_key_enc: pickedFish[0] ? encryptSecret(pickedFish[0]) : "",
+        groq_api_keys_enc: pickedGroq.map(encryptSecret).filter(Boolean),
+        groq_api_key_enc: pickedGroq[0] ? encryptSecret(pickedGroq[0]) : "",
         analytics: {
           total_voiceovers: 0,
           single_voiceovers: 0,
